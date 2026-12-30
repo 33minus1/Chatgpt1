@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 import { getSession, saveSession, type UserRole } from '../lib/session'
 import { cleanShortText, isValidIranMobile, normalizePhone, toEnglishDigits } from '../lib/validation'
 
-type Step = 'checking' | 'role' | 'phone' | 'code' | 'profile'
+type Step = 'checking' | 'role' | 'phone' | 'code' | 'path' | 'profile'
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -17,6 +17,8 @@ export function LoginPage() {
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
   const [companyName, setCompanyName] = useState('')
+  const [registrationPath, setRegistrationPath] = useState<'easy' | 'professional'>('easy')
+  const [experience, setExperience] = useState('')
   const city = 'سقز'
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -87,7 +89,7 @@ export function LoginPage() {
         const profile = await loadEmployerProfile()
         if (profile?.companyName) return navigate('/employer')
       }
-      setStep('profile')
+      setStep(role === 'seeker' ? 'path' : 'profile')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'کد تأیید درست نیست یا منقضی شده است.')
     } finally { setBusy(false) }
@@ -100,7 +102,7 @@ export function LoginPage() {
       if (role === 'seeker') {
         const fullName = cleanShortText(name, 80)
         if (fullName.length < 2) { setBusy(false); return setError('نام و نام خانوادگی را کامل‌تر وارد کن.') }
-        await saveSeekerProfileBackend({ fullName, phone, city, experience: '', skills: '' })
+        await saveSeekerProfileBackend({ fullName, phone, city, experience: registrationPath === 'professional' ? experience : '', skills: '' })
         navigate('/account')
       } else {
         const company = cleanShortText(companyName, 100)
@@ -126,7 +128,9 @@ export function LoginPage() {
 
           {step === 'code' && <form className="simple-form" onSubmit={submitCode}><div className="progress-head"><span>مرحله ۲ از ۲</span><span>تأیید شماره</span></div><div className="progress-track"><span style={{ width: '100%' }} /></div><div className="form-heading"><h1>کد تأیید را وارد کن</h1><p>{backendMode === 'supabase' ? `کد ارسال‌شده به ${phone}` : 'در پیش‌نمایش، هر کد ۴ رقمی یا بیشتر قابل قبول است.'}</p></div><label><span>کد تأیید</span><input dir="ltr" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} placeholder="1234" /></label>{error && <p className="field-error">{error}</p>}<button disabled={busy} className="btn btn-primary btn-large">{busy ? 'در حال بررسی...' : 'ورود'}</button><button className="text-button" type="button" onClick={() => setStep('phone')}>تغییر شماره {phone}</button></form>}
 
-          {step === 'profile' && <form className="simple-form" onSubmit={submitProfile}><div className="form-heading"><h1>{role === 'seeker' ? 'فقط یک معرفی کوتاه' : 'اطلاعات مجموعه'}</h1><p>این اطلاعات را بعداً از «حساب من» می‌توانی ویرایش کنی.</p></div>{role === 'seeker' ? <label><span>نام و نام خانوادگی</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: محمد احمدی" /></label> : <label><span>نام شرکت یا مجموعه</span><input value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="مثال: ترۆپک" /></label>}<p className="form-note">محدوده فعالیت کارزان: سقز</p>{error && <p className="field-error">{error}</p>}<button disabled={busy} className="btn btn-primary btn-large">{busy ? 'در حال ذخیره...' : 'ادامه'}</button></form>}
+          {step === 'path' && role === 'seeker' && <div className="auth-role-step"><div className="form-heading"><h1>چطور می‌خواهی ثبت‌نام کنی؟</h1><p>هر دو روش یک حساب کاربری می‌سازند. بعداً می‌توانی اطلاعاتت را تکمیل کنی.</p></div><button type="button" className="role-choice" onClick={() => { setRegistrationPath('easy'); setStep('profile') }}><span aria-hidden="true">⚡</span><div><strong>ثبت‌نام آسان</strong><small>فقط اطلاعات ضروری؛ مناسب شروع سریع</small></div></button><button type="button" className="role-choice" onClick={() => { setRegistrationPath('professional'); setStep('profile') }}><span aria-hidden="true">📋</span><div><strong>ثبت‌نام حرفه‌ای</strong><small>ثبت اطلاعات بیشتر برای معرفی دقیق‌تر</small></div></button><button className="text-button" type="button" onClick={() => setStep('code')}>بازگشت</button></div>}
+
+          {step === 'profile' && <form className="simple-form" onSubmit={submitProfile}><div className="form-heading"><h1>{role === 'seeker' ? (registrationPath === 'easy' ? 'ثبت‌نام آسان' : 'ثبت‌نام حرفه‌ای') : 'اطلاعات مجموعه'}</h1><p>این اطلاعات را بعداً از «حساب من» می‌توانی ویرایش کنی.</p></div>{role === 'seeker' ? <label><span>نام و نام خانوادگی</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: محمد احمدی" /></label> : <label><span>نام شرکت یا مجموعه</span><input value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="مثال: ترۆپک" /></label>}{role === 'seeker' && registrationPath === 'professional' && <label><span>سابقه کار</span><select value={experience} onChange={(e) => setExperience(e.target.value)}><option value="">بعداً تکمیل می‌کنم</option><option>بدون سابقه</option><option>کمتر از ۱ سال</option><option>۱ تا ۳ سال</option><option>بیشتر از ۳ سال</option></select></label>}<p className="form-note">محدوده فعالیت کارزان: سقز</p>{error && <p className="field-error">{error}</p>}<button disabled={busy} className="btn btn-primary btn-large">{busy ? 'در حال ذخیره...' : 'ادامه'}</button>{role === 'seeker' && <button className="text-button" type="button" onClick={() => setStep('path')}>تغییر روش ثبت‌نام</button>}</form>}
         </section>
       </div>
     </main>
