@@ -1,6 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CitySelect } from '../components/CitySelect'
 import { backendMode, ensureRole, loadEmployerProfile, loadSeekerProfile, saveEmployerProfileBackend, saveSeekerProfileBackend, sendPhoneOtp, verifyPhoneOtp } from '../lib/backend'
 import { assertAccountNotDeleted } from '../lib/deletedAccount'
 import { supabase } from '../lib/supabase'
@@ -18,7 +17,7 @@ export function LoginPage() {
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
   const [companyName, setCompanyName] = useState('')
-  const [city, setCity] = useState('سقز')
+  const city = 'سقز'
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -121,13 +120,13 @@ export function LoginPage() {
         <section className="apply-card auth-card">
           {step === 'checking' && <div className="form-heading"><h1>ورود به کارزان</h1><p>در حال بررسی ورود قبلی…</p></div>}
 
-          {step === 'role' && <div className="auth-role-step"><div className="form-heading"><h1>برای چه کاری وارد می‌شوی؟</h1><p>مسیر ساده و جدا برای کارجو و کارفرما.</p></div>{error && <p className="field-error">{error}</p>}<button className="role-choice" onClick={() => chooseRole('seeker')}><span>👤</span><div><strong>دنبال کار هستم</strong><small>پیدا کردن شغل و پیگیری درخواست‌ها</small></div></button><button className="role-choice" onClick={() => chooseRole('employer')}><span>🏢</span><div><strong>می‌خواهم نیرو استخدام کنم</strong><small>ثبت آگهی و دیدن متقاضیان</small></div></button></div>}
+          {step === 'role' && <div className="auth-role-step"><div className="form-heading"><h1>برای چه کاری وارد می‌شوی؟</h1><p>مسیر ساده و جدا برای کارجو و کارفرما.</p></div>{error && <p className="field-error">{error}</p>}<button className="role-choice" onClick={() => chooseRole('seeker')}><span>👤</span><div><strong>می‌خواهم فرصت‌های کاری را ببینم</strong><small>برای افراد شاغل و جویای کار</small></div></button><button className="role-choice" onClick={() => chooseRole('employer')}><span>🏢</span><div><strong>می‌خواهم نیرو استخدام کنم</strong><small>ثبت آگهی و دیدن متقاضیان</small></div></button></div>}
 
           {step === 'phone' && <form className="simple-form" onSubmit={submitPhone}><div className="progress-head"><span>مرحله ۱ از ۲</span><span>{role === 'seeker' ? 'ورود کارجو' : 'ورود کارفرما'}</span></div><div className="progress-track"><span style={{ width: '50%' }} /></div><div className="form-heading"><h1>شماره موبایل</h1><p>{backendMode === 'supabase' ? 'کد ورود با پیامک برایت ارسال می‌شود.' : 'نسخه پیش‌نمایش: پیامک واقعی ارسال نمی‌شود.'}</p></div><label><span>شماره موبایل</span><input dir="ltr" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="09123456789" /></label>{error && <p className="field-error">{error}</p>}<button disabled={busy} className="btn btn-primary btn-large">{busy ? 'در حال ارسال...' : 'دریافت کد'}</button><button className="text-button" type="button" onClick={() => setStep('role')}>تغییر نوع حساب</button></form>}
 
           {step === 'code' && <form className="simple-form" onSubmit={submitCode}><div className="progress-head"><span>مرحله ۲ از ۲</span><span>تأیید شماره</span></div><div className="progress-track"><span style={{ width: '100%' }} /></div><div className="form-heading"><h1>کد تأیید را وارد کن</h1><p>{backendMode === 'supabase' ? `کد ارسال‌شده به ${phone}` : 'در پیش‌نمایش، هر کد ۴ رقمی یا بیشتر قابل قبول است.'}</p></div><label><span>کد تأیید</span><input dir="ltr" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} placeholder="1234" /></label>{error && <p className="field-error">{error}</p>}<button disabled={busy} className="btn btn-primary btn-large">{busy ? 'در حال بررسی...' : 'ورود'}</button><button className="text-button" type="button" onClick={() => setStep('phone')}>تغییر شماره {phone}</button></form>}
 
-          {step === 'profile' && <form className="simple-form" onSubmit={submitProfile}><div className="form-heading"><h1>{role === 'seeker' ? 'فقط یک معرفی کوتاه' : 'اطلاعات مجموعه'}</h1><p>این اطلاعات را بعداً از «حساب من» می‌توانی ویرایش کنی.</p></div>{role === 'seeker' ? <label><span>نام و نام خانوادگی</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: محمد احمدی" /></label> : <label><span>نام شرکت یا مجموعه</span><input value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="مثال: ترۆپک" /></label>}<label><span>شهر</span><CitySelect value={city} onChange={setCity} /></label>{error && <p className="field-error">{error}</p>}<button disabled={busy} className="btn btn-primary btn-large">{busy ? 'در حال ذخیره...' : 'ادامه'}</button></form>}
+          {step === 'profile' && <form className="simple-form" onSubmit={submitProfile}><div className="form-heading"><h1>{role === 'seeker' ? 'فقط یک معرفی کوتاه' : 'اطلاعات مجموعه'}</h1><p>این اطلاعات را بعداً از «حساب من» می‌توانی ویرایش کنی.</p></div>{role === 'seeker' ? <label><span>نام و نام خانوادگی</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: محمد احمدی" /></label> : <label><span>نام شرکت یا مجموعه</span><input value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="مثال: ترۆپک" /></label>}<p className="form-note">محدوده فعالیت کارزان: سقز</p>{error && <p className="field-error">{error}</p>}<button disabled={busy} className="btn btn-primary btn-large">{busy ? 'در حال ذخیره...' : 'ادامه'}</button></form>}
         </section>
       </div>
     </main>
