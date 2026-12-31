@@ -309,11 +309,15 @@ export async function loadSeekerProfile(): Promise<SeekerProfile | null> {
 }
 
 export async function saveSeekerProfileBackend(profile: SeekerProfile) {
-  saveSeekerProfileLocal(profile)
-  if (!supabase) return
+  if (!supabase) { saveSeekerProfileLocal(profile); return }
   const { data: { user }, error: userError } = await supabase.auth.getUser()
   if (userError || !user) throw userError ?? new Error('کاربر وارد نشده است.')
-  const skills = profile.skills.split(/[،,]/).map((x) => x.trim()).filter(Boolean)
+  const skills = [
+    ...profile.skills.split(/[،,]/),
+    ...(profile.selectedProfessions ?? []).map(x => `حرفه: ${x}`),
+    ...(profile.knownSkills ?? []).map(x => `بلدم: ${x}`),
+    ...(profile.learningSkills ?? []).map(x => `علاقه به یادگیری: ${x}`),
+  ].map(x => x.trim()).filter(Boolean)
   const { error } = await supabase.from('profiles').upsert({
     id: user.id,
     phone: user.phone ?? profile.phone,
@@ -324,6 +328,7 @@ export async function saveSeekerProfileBackend(profile: SeekerProfile) {
     is_job_seeker: true,
   }, { onConflict: 'id' })
   if (error) throw error
+  saveSeekerProfileLocal(profile)
 }
 
 async function getMyCompanyRow() {
