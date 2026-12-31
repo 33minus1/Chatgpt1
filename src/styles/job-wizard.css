@@ -10,3 +10,27 @@
 .job-wizard-panel{min-width:0}
 @media(min-width:850px){.account-wrap{max-width:740px}.job-domain-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:540px){.job-wizard{padding:12px}.job-domain-card{min-height:80px}}
+
+/* Unified job and experience selector */
+.job-picker{display:grid;gap:18px;margin:18px 0;direction:rtl}
+.job-picker-heading h2{font-size:1.25rem;margin:0 0 6px}
+.job-picker-heading p{color:#64748b;margin:0;line-height:1.8}
+.job-picker-add,.job-picker-selected{border:1px solid #e2e8f0;border-radius:16px;padding:18px;background:#fff;display:grid;gap:14px}
+.job-picker-add h3,.job-picker-selected h3{font-size:1rem;margin:0}
+.job-picker-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.job-picker-results button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:right;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:11px;cursor:pointer;font:inherit}
+.job-picker-results button:hover{border-color:#2563eb;background:#eff6ff}
+.job-picker-results small{color:#64748b}
+.job-picker-browse{border-top:1px solid #e2e8f0;padding-top:12px}
+.job-picker-browse summary{cursor:pointer;color:#2563eb;font-size:.9rem}
+.job-picker-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.job-picker-fields label{min-width:0}
+.job-picker-confirm{background:#f8fafc;border:1px solid #dbeafe;border-radius:12px;padding:15px;display:grid;gap:12px}
+.job-picker-confirm p{margin:0}
+.job-picker-entry{display:flex;align-items:center;gap:12px;border-bottom:1px solid #e2e8f0;padding:9px 0}
+.job-picker-entry:last-child{border-bottom:0}
+.job-picker-entry>div{display:grid;gap:3px;flex:1}
+.job-picker-entry span{font-size:.83rem;color:#64748b}
+.job-picker-entry button{border:0;background:none;color:#2563eb;cursor:pointer;font:inherit;font-size:.85rem;padding:8px}
+.job-picker-entry button:last-child{color:#b91c1c}
+@media(max-width:640px){.job-picker-fields{grid-template-columns:1fr}.job-picker-results{grid-template-columns:1fr}.job-picker-add,.job-picker-selected{padding:12px}}
