@@ -14,6 +14,7 @@ import { ApplicantsPage } from './pages/ApplicantsPage'
 import { ApplicantDetailPage } from './pages/ApplicantDetailPage'
 import { LoginPage } from './pages/LoginPage'
 import { AccountPage } from './pages/AccountPage'
+import { ProfessionalProfilePage } from './pages/ProfessionalProfilePage'
 import { EmployerAccountPage } from './pages/EmployerAccountPage'
 import { EmployerApplicantsOverviewPage } from './pages/EmployerApplicantsOverviewPage'
 import { AdminLoginPage } from './pages/AdminLoginPage'
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="/companies/:id" element={<CompanyDetailPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/account" element={<AccountPage />} />
+        <Route path="/account/professional" element={<ProfessionalProfilePage />} />
         <Route path="/my-applications" element={<MyApplicationsPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/help" element={<HelpPage />} />
