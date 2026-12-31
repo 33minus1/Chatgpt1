@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { loadSeekerProfile, saveSeekerProfileBackend, signOutBackend } from '../lib/backend'
 import { assertAccountNotDeleted } from '../lib/deletedAccount'
-import { clearSession, getSession, type SeekerProfile } from '../lib/session'
+import { clearSession, getSession, getSeekerProfile, type SeekerProfile } from '../lib/session'
 import { cleanShortText } from '../lib/validation'
 import { jobTaxonomy } from '../data/jobTaxonomy'
 
@@ -31,7 +31,7 @@ export function AccountPage() {
   useEffect(() => {
     assertAccountNotDeleted()
       .then(() => loadSeekerProfile())
-      .then((p) => { if (p) setProfile({ ...p, city: p.city || 'سقز' }) })
+      .then((p) => { if (p) { const local = getSeekerProfile(); setProfile({ ...p, skills: local?.skills ?? p.skills, city: p.city || 'سقز' }); setSelectedProfessions(local?.selectedProfessions ?? p.selectedProfessions ?? []); setSelectedSkills(local?.knownSkills ?? p.knownSkills ?? []); setLearningSkills(local?.learningSkills ?? p.learningSkills ?? []) } })
       .catch((err) => setError(err instanceof Error ? err.message : 'بارگذاری حساب انجام نشد.'))
       .finally(() => setLoading(false))
   }, [])
@@ -48,7 +48,7 @@ export function AccountPage() {
     setBusy(true)
     try {
       await assertAccountNotDeleted()
-      await saveSeekerProfileBackend({ ...profile, fullName, city: 'سقز', skills: cleanShortText([...selectedProfessions, ...selectedSkills, ...learningSkills.map((x) => `علاقه به یادگیری: ${x}`), profile.skills].filter(Boolean).join('، '), 180), phone: session!.phone })
+      await saveSeekerProfileBackend({ ...profile, fullName, city: 'سقز', selectedProfessions, knownSkills: selectedSkills, learningSkills, phone: session!.phone })
       setProfile((prev) => ({ ...prev, fullName })); setSaved(true); window.setTimeout(() => setSaved(false), 2200)
     } catch (err) { setError(err instanceof Error ? err.message : 'ذخیره اطلاعات انجام نشد.') }
     finally { setBusy(false) }
