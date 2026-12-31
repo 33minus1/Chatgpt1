@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { backendMode, ensureRole, loadEmployerProfile, loadSeekerProfile, saveEmployerProfileBackend, saveSeekerProfileBackend, sendPhoneOtp, verifyPhoneOtp } from '../lib/backend'
 import { assertAccountNotDeleted } from '../lib/deletedAccount'
 import { supabase } from '../lib/supabase'
@@ -10,9 +10,12 @@ type Step = 'checking' | 'role' | 'phone' | 'code' | 'path' | 'profile'
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const requestedRole = searchParams.get('role')
+  const initialRole: UserRole | null = requestedRole === 'seeker' || requestedRole === 'employer' ? requestedRole : null
   const existing = getSession()
   const [step, setStep] = useState<Step>('checking')
-  const [role, setRole] = useState<UserRole>(existing?.role ?? 'seeker')
+  const [role, setRole] = useState<UserRole>(initialRole ?? existing?.role ?? 'seeker')
   const [phone, setPhone] = useState(existing?.phone ?? '')
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
@@ -29,14 +32,14 @@ export function LoginPage() {
     async function restoreSession() {
       try {
         if (!existing || !supabase) {
-          if (active) setStep('role')
+          if (active) setStep(initialRole ? 'phone' : 'role')
           return
         }
 
         const { data, error: sessionError } = await supabase.auth.getSession()
         if (!active) return
         if (sessionError || !data.session) {
-          setStep('role')
+          setStep(initialRole ? 'phone' : 'role')
           return
         }
 
@@ -46,7 +49,7 @@ export function LoginPage() {
       } catch (err) {
         if (!active) return
         setError(err instanceof Error ? err.message : '')
-        setStep('role')
+        setStep(initialRole ? 'phone' : 'role')
       }
     }
 
