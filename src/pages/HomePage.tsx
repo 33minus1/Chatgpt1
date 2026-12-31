@@ -11,7 +11,7 @@ export function HomePage() {
             <p>چه شاغل باشی، چه دنبال کار، در کارزان می‌توانی فرصت‌های مناسب را ببینی و پروفایل کاری بسازی.</p>
             <div style={{ display: 'grid', gap: 12, marginTop: 28 }}>
               <Link className="btn btn-primary btn-large" to="/login" style={{ width: '100%', justifyContent: 'center' }}>ثبت‌نام و ساخت پروفایل کاری</Link>
-              <Link className="btn btn-secondary btn-large" to="/jobs" style={{ width: '100%', justifyContent: 'center' }}>مشاهده فرصت‌های شغلی</Link>
+              <Link className="btn btn-secondary btn-large" to="/login" style={{ width: '100%', justifyContent: 'center' }}>مشاهده فرصت‌های شغلی پس از ثبت پروفایل</Link>
             </div>
             <div style={{ marginTop: 32, paddingTop: 20, borderTop: '1px solid #dfe5ef' }}>
               <p style={{ marginBottom: 10 }}>کارفرما هستی؟</p>
