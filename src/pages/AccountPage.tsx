@@ -14,18 +14,34 @@ export function AccountPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [wizardStep, setWizardStep] = useState(0)
-  const [domainSearch, setDomainSearch] = useState('')
+  const [search, setSearch] = useState('')
   const [domain, setDomain] = useState('')
   const [group, setGroup] = useState('')
   const [profession, setProfession] = useState('')
+  const [experience, setExperience] = useState('')
   const [selectedProfessions, setSelectedProfessions] = useState<string[]>([])
   const [professionExperience, setProfessionExperience] = useState<Record<string,string>>({})
-  const currentDomain = jobTaxonomy.find((d) => d.name === domain)
-  const currentGroup = currentDomain?.groups.find((g) => g.name === group)
-  const selectedProfessionDetails = selectedProfessions.map(name => jobTaxonomy.flatMap(d => d.groups.flatMap(g => g.professions)).find(p => p.name === name)).filter((p): p is NonNullable<typeof p> => Boolean(p))
-  const addProfession = () => { if (profession) setSelectedProfessions((v) => v.includes(profession) ? v : [...v, profession]) }
-  const addAnotherProfession = () => { setDomain(''); setGroup(''); setProfession(''); setDomainSearch(''); setWizardStep(0) }
+  const allJobs = jobTaxonomy.flatMap(d => d.groups.flatMap(g => g.professions.map(p => ({ name: p.name, domain: d.name, group: g.name }))))
+  const matches = search.trim() ? allJobs.filter(p => (p.name + ' ' + p.group + ' ' + p.domain).includes(search.trim())).slice(0, 12) : []
+  const currentDomain = jobTaxonomy.find(d => d.name === domain)
+  const currentGroup = currentDomain?.groups.find(g => g.name === group)
+  function chooseJob(name: string) {
+    const found = allJobs.find(p => p.name === name)
+    if (!found) return
+    setProfession(name); setDomain(found.domain); setGroup(found.group)
+    setExperience(professionExperience[name] ?? '')
+    setSearch('')
+  }
+  function addJob() {
+    if (!profession || !experience) return setError('شغل و سابقه آن را مشخص کن.')
+    setSelectedProfessions(v => v.includes(profession) ? v : [...v, profession])
+    setProfessionExperience(v => ({ ...v, [profession]: experience }))
+    setProfession(''); setExperience(''); setSearch(''); setError('')
+  }
+  function removeJob(name: string) {
+    setSelectedProfessions(v => v.filter(x => x !== name))
+    setProfessionExperience(v => { const next = { ...v }; delete next[name]; return next })
+  }
 
   useEffect(() => {
     assertAccountNotDeleted()
@@ -43,6 +59,8 @@ export function AccountPage() {
     const fullName = cleanShortText(profile.fullName, 80)
     if (fullName.length < 2) return setError('نام و نام خانوادگی را کامل‌تر وارد کن.')
     
+    if (selectedProfessions.length === 0) return setError('حداقل یک شغل انتخاب کن.')
+    if (profession && experience) return setError('ابتدا شغل انتخاب‌شده را به فهرست اضافه کن.')
     if (selectedProfessions.some(name => !professionExperience[name])) return setError('سابقه کار هر شغل انتخاب‌شده را مشخص کن.')
     setBusy(true)
     try {
@@ -55,11 +73,14 @@ export function AccountPage() {
 
   async function logout() { try { await signOutBackend() } finally { clearSession(); navigate('/') } }
 
-  return <main className="account-page page-shell"><div className="container account-wrap"><div className="account-head"><div><span className="status-badge">کارجو</span><h1>حساب من</h1><p>اطلاعاتی که کارفرما هنگام درخواست می‌بیند.</p></div></div>{loading ? <div className="empty-state"><p>در حال بارگذاری اطلاعات...</p></div> : <form className="account-card simple-form" onSubmit={submit}><label><span>نام و نام خانوادگی</span><input value={profile.fullName} onChange={(e) => setProfile({ ...profile, fullName: e.target.value })} /></label><label><span>شماره موبایل</span><input dir="ltr" value={session.phone} disabled /></label><p className="form-note">محدوده فعالیت: سقز</p><section aria-label="انتخاب مرحله‌ای شغل و سابقه کار" className="job-wizard">
-<div className="job-wizard-head"><h2>شغل‌های موردنظر من</h2>{selectedProfessions.length>0&&<p className="form-note">تعداد شغل‌های انتخاب‌شده: {selectedProfessions.length}</p>}<p>شغل‌های موردنظر و سابقه کار هرکدام را ثبت کن.</p><div className="job-wizard-progress">{['حوزه کاری','حرفه','سابقه کار'].map((title,i)=><button type="button" key={title} className={'job-wizard-step '+(wizardStep===i?'active ':'')+(wizardStep>i?'done':'')} onClick={()=>setWizardStep(i)}><span>{wizardStep>i?'✓':i+1}</span>{title}</button>)}</div></div>
-{wizardStep===0&&<div className="job-wizard-panel"><h3>در چه حوزه‌ای می‌خواهی فعالیت کنی؟</h3><input aria-label="جستجوی حوزه کاری" value={domainSearch} onChange={e=>setDomainSearch(e.target.value)} placeholder="جستجو: پوشاک، ساختمان، رانندگی..." /><div className="job-domain-grid">{jobTaxonomy.filter(d=>(d.name+' '+d.groups.map(g=>g.name).join(' ')).includes(domainSearch.trim())).map((d,i)=><button type="button" key={d.name} aria-pressed={domain===d.name} className={'job-domain-card '+(domain===d.name?'selected':'')} onClick={()=>{setDomain(d.name);setGroup('');setProfession('')}}><span className="job-domain-symbol" aria-hidden="true">{['🏭','🛍️','🏗️','🔧','🚚','🍽️','🌱','🏥','📚','💻','🎨','📊','💼','⚖️','✂️','🏠','🛡️','🏨','🏅','🌳','🤝','📡','⚡','📦'][i]}</span><span>{d.name}</span>{domain===d.name&&<span className="job-domain-check">✓</span>}</button>)}</div></div>}
-{wizardStep===1&&<div className="job-wizard-panel"><h3>گروه و حرفه را انتخاب کن</h3><p className="form-note">حوزه انتخابی: {domain}</p><label><span>گروه شغلی</span><select value={group} onChange={e=>{setGroup(e.target.value);setProfession('')}}><option value="">انتخاب گروه</option>{currentDomain?.groups.map(g=><option key={g.name}>{g.name}</option>)}</select></label><div className="job-profession-grid">{currentGroup?.professions.map(p=><button key={p.name} type="button" aria-pressed={profession===p.name} className={'job-profession-card '+(profession===p.name?'selected':'')} onClick={()=>setProfession(p.name)}>{p.name}{profession===p.name?' ✓':''}</button>)}</div><button type="button" className="btn btn-secondary" disabled={!profession} onClick={addProfession}>افزودن حرفه انتخاب‌شده</button>{selectedProfessions.length>0&&<button type="button" className="btn btn-secondary" onClick={addAnotherProfession}>+ افزودن شغل دیگر از هر حوزه</button>}{selectedProfessions.length>0&&<div className="job-selected-tags">{selectedProfessions.map(p=><button type="button" key={p} onClick={()=>setSelectedProfessions(v=>v.filter(x=>x!==p))}>{p} ×</button>)}</div>}</div>}
-{wizardStep===2&&<div className="job-wizard-panel"><h3>سابقه هر شغل را مشخص کن</h3>{selectedProfessionDetails.map(p=><div key={p.name} className="job-skill-profession"><h4>{p.name}</h4><label><span>سابقه کار در شغل «{p.name}»</span><select value={professionExperience[p.name] ?? ""} onChange={e=>setProfessionExperience(prev=>({...prev,[p.name]:e.target.value}))}><option value="">انتخاب کن</option><option>بدون سابقه</option><option>کمتر از ۱ سال</option><option>۱ تا ۳ سال</option><option>بیشتر از ۳ سال</option></select></label></div>)}{selectedProfessionDetails.length===0&&<p className="form-note">ابتدا در مرحله قبل شغلی اضافه کن.</p>}{selectedProfessions.length>0&&<button type="button" className="btn btn-secondary" onClick={addAnotherProfession}>+ افزودن شغل دیگر</button>}</div>}
-<div className="job-wizard-actions"><button type="button" className="btn btn-secondary" disabled={wizardStep===0} onClick={()=>setWizardStep(v=>Math.max(0,v-1))}>مرحله قبل</button>{wizardStep<2&&<button type="button" className="btn btn-primary" disabled={wizardStep===0?!domain:!selectedProfessions.length} onClick={()=>setWizardStep(v=>Math.min(2,v+1))}>ادامه</button>}</div>
+  return <main className="account-page page-shell"><div className="container account-wrap"><div className="account-head"><div><span className="status-badge">کارجو</span><h1>حساب من</h1><p>اطلاعاتی که کارفرما هنگام درخواست می‌بیند.</p></div></div>{loading ? <div className="empty-state"><p>در حال بارگذاری اطلاعات...</p></div> : <form className="account-card simple-form" onSubmit={submit}><label><span>نام و نام خانوادگی</span><input value={profile.fullName} onChange={(e) => setProfile({ ...profile, fullName: e.target.value })} /></label><label><span>شماره موبایل</span><input dir="ltr" value={session.phone} disabled /></label><p className="form-note">محدوده فعالیت: سقز</p><section aria-label="انتخاب شغل و سابقه کار" className="job-picker">
+<div className="job-picker-heading"><h2>شغل‌های من</h2><p>شغلی که بلدی یا می‌خواهی انجام بدهی را انتخاب کن و سابقه‌ات را مشخص کن.</p></div>
+{selectedProfessions.length > 0 && <div className="job-picker-selected"><h3>شغل‌های ثبت‌شده ({selectedProfessions.length})</h3>{selectedProfessions.map(name => <div className="job-picker-entry" key={name}><div><strong>{name}</strong><span>{professionExperience[name] || 'سابقه مشخص نشده'}</span></div><button type="button" onClick={() => chooseJob(name)}>ویرایش</button><button type="button" onClick={() => removeJob(name)} aria-label={'حذف ' + name}>حذف</button></div>)}</div>}
+<div className="job-picker-add"><h3>{profession ? 'ثبت سابقه شغل انتخاب‌شده' : 'افزودن شغل'}</h3>
+<label><span>جستجوی نام شغل</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="مثلاً خیاط، راننده، فروشنده..." /></label>
+{matches.length > 0 && <div className="job-picker-results">{matches.map((p,i) => <button key={p.domain + p.group + p.name + i} type="button" onClick={() => chooseJob(p.name)}><strong>{p.name}</strong><small>{p.group}</small></button>)}</div>}
+<details className="job-picker-browse"><summary>یا انتخاب از دسته‌بندی شغل‌ها</summary><div className="job-picker-fields"><label><span>حوزه کاری</span><select value={domain} onChange={e => {setDomain(e.target.value);setGroup('');setProfession('');setExperience('')}}><option value="">انتخاب حوزه</option>{jobTaxonomy.map(d => <option key={d.name} value={d.name}>{d.name}</option>)}</select></label><label><span>گروه شغلی</span><select value={group} disabled={!domain} onChange={e => {setGroup(e.target.value);setProfession('');setExperience('')}}><option value="">انتخاب گروه</option>{currentDomain?.groups.map(g => <option key={g.name} value={g.name}>{g.name}</option>)}</select></label><label><span>حرفه</span><select value={profession} disabled={!group} onChange={e => {setProfession(e.target.value);setExperience(professionExperience[e.target.value] ?? '')}}><option value="">انتخاب شغل</option>{currentGroup?.professions.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}</select></label></div></details>
+{profession && <div className="job-picker-confirm"><p>شغل انتخاب‌شده: <strong>{profession}</strong></p><label><span>سابقه کار در این شغل</span><select value={experience} onChange={e => setExperience(e.target.value)}><option value="">انتخاب سابقه</option><option>بدون سابقه</option><option>کمتر از ۱ سال</option><option>۱ تا ۳ سال</option><option>بیشتر از ۳ سال</option></select></label><button className="btn btn-secondary" type="button" disabled={!experience} onClick={addJob}>{selectedProfessions.includes(profession) ? 'به‌روزرسانی سابقه' : '+ افزودن به شغل‌های من'}</button></div>}
+</div>
 </section>{saved && <div className="inline-success">✓ اطلاعات ذخیره شد</div>}{error && <p className="field-error">{error}</p>}<button disabled={busy} className="btn btn-primary">{busy ? 'در حال ذخیره...' : 'ذخیره تغییرات'}</button></form>}<div className="account-professional-link"><p>برای ثبت اطلاعات تکمیلی، می‌توانی بعداً پروفایل حرفه‌ای را تکمیل کنی.</p><Link to="/account/professional">رفتن به پروفایل حرفه‌ای ←</Link></div><button className="btn btn-secondary logout-btn" onClick={logout}>خروج از حساب</button></div></main>
 }
