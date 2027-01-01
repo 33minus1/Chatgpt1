@@ -1,0 +1,42 @@
+/* Karzan easy registration — isolated responsive layout */
+.karzan-onboarding { gap: 20px; }
+.karzan-onboarding .job-picker { display: grid; gap: 18px; min-width: 0; }
+.karzan-onboarding .job-picker-heading h2 { font-size: 19px; margin: 0 0 6px; }
+.karzan-onboarding .job-picker-heading p { color: var(--muted, #667085); font-size: 13px; line-height: 1.8; margin: 0; }
+.karzan-onboarding .job-picker-add { order: 0; display: grid; gap: 12px; min-width: 0; padding: 18px; border: 1px solid var(--border, #e4e7ec); border-radius: 16px; background: #fafbff; }
+.karzan-onboarding .job-picker-add h3 { margin: 0; font-size: 16px; }
+.karzan-onboarding .job-picker-selected { order: 1; display: grid; gap: 10px; padding: 16px; border: 1px solid #d5e1fa; background: #f8faff; border-radius: 16px; }
+.karzan-onboarding .job-picker-selected h3 { font-size: 15px; margin: 0 0 2px; }
+.karzan-onboarding .karzan-selected-job { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px; background: #fff; border: 1px solid #e5e9f1; border-radius: 12px; }
+.karzan-onboarding .karzan-selected-job-copy { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.karzan-onboarding .karzan-selected-job-copy strong { font-size: 14px; }
+.karzan-onboarding .karzan-selected-job-copy small { color: #667085; font-size: 12px; line-height: 1.5; }
+.karzan-onboarding .karzan-selected-job button { border-radius: 9px; font-size: 12px; padding: 7px 10px; white-space: nowrap; cursor: pointer; }
+.karzan-onboarding .karzan-job-edit { background: #edf2ff; border: 1px solid #cad7fb; color: #254c9b; }
+.karzan-onboarding .karzan-job-remove { background: #fff; border: 1px solid #e5e7eb; color: #b42318; }
+.karzan-onboarding .karzan-job-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; max-height: 260px; overflow-y: auto; padding: 3px; }
+.karzan-onboarding .karzan-job-grid button { min-width: 0; min-height: 62px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; padding: 10px 12px; text-align: right; border: 1px solid #dfe5ef; border-radius: 12px; background: #fff; cursor: pointer; }
+.karzan-onboarding .karzan-job-grid button:hover:not(:disabled) { border-color: #7e9ef0; background: #f5f8ff; }
+.karzan-onboarding .karzan-job-grid button:disabled { opacity: .5; cursor: not-allowed; }
+.karzan-onboarding .karzan-job-grid button strong { font-size: 13px; }
+.karzan-onboarding .karzan-job-grid button small { font-size: 11px; color: #667085; }
+.karzan-onboarding .job-picker-browse { border: 1px solid #e4e7ec; border-radius: 12px; padding: 12px; background: #fff; }
+.karzan-onboarding .job-picker-browse summary { cursor: pointer; font-weight: 650; }
+.karzan-onboarding .job-picker-fields { display: grid; gap: 12px; margin-top: 12px; }
+.karzan-job-overlay { position: fixed; inset: 0; z-index: 3000; background: rgba(15,23,42,.58); display: grid; place-items: center; padding: 16px; }
+.karzan-job-dialog { box-sizing: border-box; width: min(100%,460px); max-height: min(85dvh,740px); overflow-y: auto; background: #fff; color: #1d2939; border-radius: 20px; padding: 24px; box-shadow: 0 24px 80px rgba(0,0,0,.24); outline: none; }
+.karzan-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #eaecf0; }
+.karzan-dialog-head h2 { font-size: 19px; margin: 0; line-height: 1.5; }
+.karzan-ability-options { border: 0; padding: 10px 0; margin: 0; display: grid; gap: 10px; }
+.karzan-ability-options legend { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.karzan-job-dialog .karzan-ability-option { display: flex; align-items: center; flex-direction: row; gap: 12px; padding: 13px; border: 1px solid #e4e7ec; border-radius: 12px; font-weight: 500; cursor: pointer; }
+.karzan-job-dialog input[type="radio"] { width: 18px; height: 18px; flex: 0 0 auto; margin: 0; accent-color: #2457f5; }
+.karzan-dialog-submit { width: 100%; margin-top: 16px; }
+@media (max-width: 520px) {
+ .karzan-onboarding .job-picker-add,.karzan-onboarding .job-picker-selected { padding: 12px; }
+ .karzan-onboarding .karzan-selected-job { flex-wrap: wrap; }
+ .karzan-onboarding .karzan-selected-job-copy { flex-basis: calc(100% - 55px); }
+ .karzan-onboarding .karzan-selected-job button { flex: 1; }
+ .karzan-job-overlay { align-items: end; padding: 0; }
+ .karzan-job-dialog { width: 100%; max-height: 88dvh; border-radius: 20px 20px 0 0; padding: 20px 18px max(22px,env(safe-area-inset-bottom)); }
+}
