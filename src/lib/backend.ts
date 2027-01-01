@@ -304,10 +304,11 @@ export async function loadSeekerProfile(): Promise<SeekerProfile | null> {
     phone: data.phone ?? user.phone ?? '',
     city: data.city ?? '',
     experience: data.experience_level ?? '',
-    skills: (data.skills ?? []).filter((x: string) => !/^(حرفه: |بلدم: |علاقه به یادگیری: |سابقه شغل: )/.test(x)).join('، '),
+    skills: (data.skills ?? []).filter((x: string) => !/^(حرفه: |بلدم: |علاقه به یادگیری: |سابقه شغل: |وضعیت شغل: )/.test(x)).join('، '),
     selectedProfessions: (data.skills ?? []).filter((x: string) => x.startsWith('حرفه: ')).map((x: string) => x.slice(6)),
     knownSkills: (data.skills ?? []).filter((x: string) => x.startsWith('بلدم: ')).map((x: string) => x.slice(6)),
     learningSkills: (data.skills ?? []).filter((x: string) => x.startsWith('علاقه به یادگیری: ')).map((x: string) => x.slice('علاقه به یادگیری: '.length)),
+    professionAbility: Object.fromEntries((data.skills ?? []).filter((x: string) => x.startsWith('وضعیت شغل: ')).map((x: string) => { const value = x.slice('وضعیت شغل: '.length); const sep = value.lastIndexOf(' | '); return sep < 0 ? [value, 'known'] : [value.slice(0, sep), value.slice(sep + 3)] })),
     professionExperience: Object.fromEntries((data.skills ?? []).filter((x: string) => x.startsWith('سابقه شغل: ')).map((x: string) => { const value = x.slice('سابقه شغل: '.length); const sep = value.lastIndexOf(' | '); return sep < 0 ? [value, ''] : [value.slice(0, sep), value.slice(sep + 3)] })),
   }
 }
@@ -320,6 +321,7 @@ export async function saveSeekerProfileBackend(profile: SeekerProfile) {
     ...profile.skills.split(/[،,]/),
     ...(profile.selectedProfessions ?? []).map(x => `حرفه: ${x}`),
     ...Object.entries(profile.professionExperience ?? {}).filter(([name, value]) => (profile.selectedProfessions ?? []).includes(name) && value).map(([name,value]) => `سابقه شغل: ${name} | ${value}`),
+    ...Object.entries(profile.professionAbility ?? {}).filter(([name]) => (profile.selectedProfessions ?? []).includes(name)).map(([name,value]) => `وضعیت شغل: ${name} | ${value}`),
     ...(profile.knownSkills ?? []).map(x => `بلدم: ${x}`),
     ...(profile.learningSkills ?? []).map(x => `علاقه به یادگیری: ${x}`),
   ].map(x => x.trim()).filter(Boolean)
