@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { loadSeekerProfile, saveSeekerProfileBackend, signOutBackend } from '../lib/backend'
 import { assertAccountNotDeleted } from '../lib/deletedAccount'
@@ -25,6 +25,8 @@ export function AccountPage() {
   const [group, setGroup] = useState('')
   const [completed, setCompleted] = useState(false)
   const [editingJob, setEditingJob] = useState<string | null>(null)
+  const dialogRef = useRef<HTMLElement | null>(null)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     let active = true
@@ -42,10 +44,12 @@ export function AccountPage() {
   useEffect(() => {
     if (!editingJob) return
     const handleKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setEditingJob(null) }
+    returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const focusTimer = window.setTimeout(() => dialogRef.current?.focus(), 0)
     document.addEventListener('keydown', handleKey)
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { document.removeEventListener('keydown', handleKey); document.body.style.overflow = previous }
+    return () => { window.clearTimeout(focusTimer); document.removeEventListener('keydown', handleKey); document.body.style.overflow = previous; returnFocusRef.current?.focus() }
   }, [editingJob])
 
   if (!session) return <main className="page-shell container"><div className="empty-state"><h1>ابتدا وارد شو</h1><Link className="btn btn-primary" to="/login?role=seeker">ورود با موبایل</Link></div></main>
@@ -98,42 +102,42 @@ export function AccountPage() {
     <div className="account-head"><h1>{completed ? 'حساب کارجوی من' : 'ثبت‌نام آسان'}</h1><p>شهر فعالیت: سقز. شغل‌هایت را انتخاب کن و وضعیت هرکدام را مشخص کن.</p></div>
     {loading ? <div className="empty-state">در حال بارگذاری...</div> : <>
       {completed && <div className="account-card"><p>پروفایل اولیه ثبت شده است. می‌توانی اطلاعاتت را ویرایش کنی یا فرصت‌های شغلی را ببینی.</p><Link className="btn btn-primary" to="/jobs">مشاهده فرصت‌های شغلی</Link> <Link className="btn btn-secondary" to="/account/professional">تکمیل پروفایل حرفه‌ای</Link></div>}
-      <form className="account-card simple-form" onSubmit={submit}>
+      <form className="account-card simple-form karzan-onboarding" onSubmit={submit}>
         <label><span>نام و نام خانوادگی</span><input maxLength={80} required value={profile.fullName} onChange={e => { setProfile(p => ({ ...p, fullName: e.target.value })); setSaved(false) }} placeholder="نام و نام خانوادگی" /></label>
         <p className="form-note">شماره تأییدشده: <b dir="ltr">{session.phone}</b></p>
         <section className="job-picker" aria-label="انتخاب شغل">
-          <div className="job-picker-heading"><h2>شغل‌های من</h2><p>چند شغل را می‌توانی انتخاب کنی. انتخاب‌ها همیشه اینجا دیده می‌شوند.</p></div>
+          <div className="job-picker-heading"><h2>انتخاب شغل</h2><p>شغل موردنظرت را پیدا کن؛ جزئیات آن در یک کادر جدا باز می‌شود.</p></div>
           {selected.length > 0 && <div className="job-picker-selected" aria-live="polite"><h3>شغل‌های انتخابی ({selected.length})</h3>
-            {selected.map(name => <div className="job-picker-entry" key={name}>
+            {selected.map(name => <div className="job-picker-entry karzan-selected-job" key={name}>
               <span aria-hidden="true" style={{ fontSize: 26 }}>{jobIcon(name)}</span>
-              <div style={{ flex: 1 }}><strong>{name}</strong><small style={{ display: 'block' }}>{ability[name] === 'learning' ? 'می‌خواهم یاد بگیرم' : ability[name] === 'known' ? 'بلدم — ' + (experience[name] || 'سابقه مشخص نشده') : 'نیازمند تکمیل'}</small></div>
-              <button type="button" onClick={() => setEditingJob(name)}>جزئیات</button>
-              <button type="button" onClick={() => { removeJob(name); if (editingJob === name) setEditingJob(null) }} aria-label={'حذف شغل ' + name}>حذف</button>
+              <div className="karzan-selected-job-copy"><strong>{name}</strong><small style={{ display: 'block' }}>{ability[name] === 'learning' ? 'می‌خواهم یاد بگیرم' : ability[name] === 'known' ? 'بلدم — ' + (experience[name] || 'سابقه مشخص نشده') : 'نیازمند تکمیل'}</small></div>
+              <button className="karzan-job-edit" type="button" onClick={() => setEditingJob(name)}>ویرایش</button>
+              <button className="karzan-job-remove" type="button" onClick={() => { removeJob(name); if (editingJob === name) setEditingJob(null) }} aria-label={'حذف شغل ' + name}>حذف</button>
             </div>)}
           </div>}
           <div className="job-picker-add"><h3>افزودن شغل</h3>
             <label><span>جستجوی شغل</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="مثلاً چرخکار، راننده یا فروشنده" /></label>
-            {matches.length > 0 && <div className="job-picker-results">{matches.map(p => <button key={p.domain + p.group + p.name} type="button" disabled={selected.includes(p.name)} onClick={() => addJob(p.name)}><strong><span aria-hidden="true">{jobIcon(p.name)} </span>{p.name}</strong><small>{p.group}{selected.includes(p.name) ? ' — انتخاب شده' : ''}</small></button>)}</div>}
+            {matches.length > 0 && <div className="job-picker-results karzan-job-grid">{matches.map(p => <button key={p.domain + p.group + p.name} type="button" disabled={selected.includes(p.name)} onClick={() => addJob(p.name)}><strong><span aria-hidden="true">{jobIcon(p.name)} </span>{p.name}</strong><small>{p.group}{selected.includes(p.name) ? ' — انتخاب شده' : ''}</small></button>)}</div>}
             <details className="job-picker-browse"><summary>انتخاب از دسته‌بندی شغل‌ها</summary><div className="job-picker-fields">
               <label><span>حوزه کاری</span><select value={domain} onChange={e => { setDomain(e.target.value); setGroup('') }}><option value="">انتخاب حوزه</option>{jobTaxonomy.map(d => <option key={d.name}>{d.name}</option>)}</select></label>
               {domain && <label><span>گروه شغلی</span><select value={group} onChange={e => setGroup(e.target.value)}><option value="">انتخاب گروه</option>{currentDomain?.groups.map(g => <option key={g.name}>{g.name}</option>)}</select></label>}
-              {group && <div><span>حرفه</span><div className="job-picker-results">{currentGroup?.professions.map(p => <button type="button" key={p.name} disabled={selected.includes(p.name)} onClick={() => addJob(p.name)}><span aria-hidden="true">{jobIcon(p.name)} </span>{p.name}{selected.includes(p.name) ? ' ✓' : ' + '}</button>)}</div></div>}
+              {group && <div><span>حرفه</span><div className="job-picker-results karzan-job-grid">{currentGroup?.professions.map(p => <button type="button" key={p.name} disabled={selected.includes(p.name)} onClick={() => addJob(p.name)}><span aria-hidden="true">{jobIcon(p.name)} </span>{p.name}{selected.includes(p.name) ? ' ✓' : ' + '}</button>)}</div></div>}
             </div></details>
           </div>
         </section>
-        {editingJob && selected.includes(editingJob) && <div role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setEditingJob(null) }} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,.58)', display: 'grid', placeItems: 'center', padding: 16 }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="job-dialog-title" tabIndex={-1} ref={node => { if (node && !node.contains(document.activeElement)) node.focus() }} style={{ width: 'min(100%, 480px)', maxHeight: '85dvh', overflowY: 'auto', background: 'var(--surface, #fff)', color: 'var(--text, #222)', borderRadius: 18, padding: 22, boxShadow: '0 20px 60px rgba(0,0,0,.25)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-              <h2 id="job-dialog-title" style={{ margin: 0 }}><span aria-hidden="true">{jobIcon(editingJob)} </span>{editingJob}</h2>
+        {editingJob && selected.includes(editingJob) && <div className="karzan-job-overlay" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setEditingJob(null) }} >
+          <section className="karzan-job-dialog" role="dialog" aria-modal="true" aria-labelledby="job-dialog-title" tabIndex={-1} ref={dialogRef}>
+            <div className="karzan-dialog-head">
+              <h2 id="job-dialog-title"><span aria-hidden="true">{jobIcon(editingJob)} </span>{editingJob}</h2>
               <button type="button" className="btn btn-secondary" onClick={() => setEditingJob(null)} aria-label="بستن جزئیات شغل">✕</button>
             </div>
             <p className="form-note">وضعیت خودت را در این شغل مشخص کن.</p>
-            <fieldset style={{ border: 0, padding: '12px 0' }}><legend>آیا این شغل را بلدی؟</legend>
-              <label style={{ display: 'flex', gap: 8, marginBlock: 12 }}><input type="radio" name="job-modal-ability" checked={ability[editingJob] === 'known'} onChange={() => changeAbility(editingJob, 'known')} /> بلدم</label>
-              <label style={{ display: 'flex', gap: 8, marginBlock: 12 }}><input type="radio" name="job-modal-ability" checked={ability[editingJob] === 'learning'} onChange={() => changeAbility(editingJob, 'learning')} /> می‌خواهم یاد بگیرم</label>
+            <fieldset className="karzan-ability-options"><legend>آیا این شغل را بلدی؟</legend>
+              <label className="karzan-ability-option"><input type="radio" name="job-modal-ability" checked={ability[editingJob] === 'known'} onChange={() => changeAbility(editingJob, 'known')} /> بلدم</label>
+              <label className="karzan-ability-option"><input type="radio" name="job-modal-ability" checked={ability[editingJob] === 'learning'} onChange={() => changeAbility(editingJob, 'learning')} /> می‌خواهم یاد بگیرم</label>
             </fieldset>
             {ability[editingJob] === 'known' && <label><span>سابقه کار در این شغل</span><select value={experience[editingJob] ?? ''} onChange={e => { const name = editingJob; setProfile(p => ({ ...p, professionExperience: { ...p.professionExperience, [name]: e.target.value } })); setSaved(false) }}><option value="">انتخاب سابقه</option>{durations.map(v => <option key={v}>{v}</option>)}</select></label>}
-            <button type="button" className="btn btn-primary btn-large" style={{ width: '100%', marginTop: 16 }} disabled={!ability[editingJob] || (ability[editingJob] === 'known' && !experience[editingJob])} onClick={() => setEditingJob(null)}>تأیید جزئیات شغل</button>
+            <button type="button" className="btn btn-primary btn-large karzan-dialog-submit" disabled={!ability[editingJob] || (ability[editingJob] === 'known' && !experience[editingJob])} onClick={() => setEditingJob(null)}>تأیید جزئیات شغل</button>
             <p className="form-note">این انتخاب‌ها هنگام ثبت‌نام نهایی ذخیره می‌شوند.</p>
           </section>
         </div>}
