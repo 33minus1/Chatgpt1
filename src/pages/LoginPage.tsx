@@ -87,12 +87,13 @@ export function LoginPage() {
       await ensureRole(role)
       if (role === 'seeker') {
         const profile = await loadSeekerProfile()
-        if (profile?.fullName) return navigate('/account')
+        if (profile?.fullName && profile.selectedProfessions?.length && profile.selectedProfessions.every(n => profile.professionAbility?.[n] && (profile.professionAbility[n] === 'learning' || profile.professionExperience?.[n]))) return navigate('/account')
       } else {
         const profile = await loadEmployerProfile()
         if (profile?.companyName) return navigate('/employer')
       }
-      setStep(role === 'seeker' ? 'path' : 'profile')
+      if (role === 'seeker') return navigate('/account')
+      setStep('profile')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'کد تأیید درست نیست یا منقضی شده است.')
     } finally { setBusy(false) }
