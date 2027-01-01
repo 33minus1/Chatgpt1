@@ -12,6 +12,7 @@ export type SeekerProfile = {
   experience: string
   skills: string
   professionExperience?: Record<string, string>
+  professionAbility?: Record<string, 'known' | 'learning'>
   selectedProfessions?: string[]
   knownSkills?: string[]
   learningSkills?: string[]
